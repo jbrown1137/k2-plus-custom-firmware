@@ -1,0 +1,13 @@
+[Unit]
+Description=FENIX LAN-only lock (blackhole internet routes)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/fenix-lock on
+ExecStop=/usr/local/bin/fenix-lock off
+
+[Install]
+WantedBy=multi-user.target
