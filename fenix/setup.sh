@@ -9,7 +9,7 @@ P="${1:-}"
 KIT="$(cd "$(dirname "$0")" && pwd)"
 PROF="$KIT/profiles/$P"
 [ -n "$P" ] && [ -f "$PROF/profile.env" ] || { echo "usage: sh setup.sh <PROFILE>  (profiles: $(ls "$KIT/profiles"))"; exit 2; }
-CONFIG=""; CHAMBER_SENSOR="heater_generic chamber_heater"; CHAMBER_HEATER="heater_generic chamber_heater"
+CONFIG=""; NETIF=eth0; CHAMBER_SENSOR="heater_generic chamber_heater"; CHAMBER_HEATER="heater_generic chamber_heater"
 . "$PROF/profile.env"
 TS=$(date +%Y%m%d-%H%M%S)
 UD=/mnt/UDISK
@@ -20,7 +20,9 @@ bak() { [ -e "$1" ] && cp -a "$1" "$1.bak-FENIX-$TS" && echo "  backup $1.bak-FE
 say() { echo; echo "== $*"; }
 
 say "Profile $NAME ($HOST, $IP, $MODEL)"
-[ "$(hostname)" = "$HOST" ] || { echo "hostname is $(hostname), profile expects $HOST. Wrong printer? Stopping."; exit 1; }
+# Match the printer's unique ID (last part of the hostname): a plain K2 on this
+# firmware may call itself K2Pro-XXXX instead of K2-XXXX.
+[ "${HOST##*-}" = "$(hostname | sed 's/.*-//')" ] || { echo "hostname is $(hostname), profile expects $HOST. Wrong printer? Stopping."; exit 1; }
 
 say "1/6 Klipper code -> $FORK ($BRANCH)"
 cd $UD/klipper
@@ -54,9 +56,9 @@ say "3/6 touchscreen (HelixScreen) -> this printer"
 HX=$UD/helixscreen/config/settings.json
 if [ -f "$HX" ]; then
   bak "$HX"
-  python3 - "$HX" "$NAME" "$HOST" "$MODEL" "$CHAMBER_SENSOR" "$CHAMBER_HEATER" <<'PY'
-import json, sys
-path, name, host, model, ch_sensor, ch_heater = sys.argv[1:7]
+  python3 - "$HX" "$NAME" "$HOST" "$MODEL" "$CHAMBER_SENSOR" "$CHAMBER_HEATER" "$KIT/helix_layout.json" <<'PY'
+import json, os, sys
+path, name, host, model, ch_sensor, ch_heater, layout = sys.argv[1:8]
 d = json.load(open(path))
 p = d.setdefault("printers", {}).setdefault("default", {})
 p["moonraker_host"] = "127.0.0.1"   # never another printer (PRO-3 attached itself to K2-1 once)
@@ -69,6 +71,14 @@ if ch_heater:
     p.setdefault("heaters", {})["chamber"] = ch_heater
 else:
     p.setdefault("heaters", {}).pop("chamber", None)   # plain K2: no chamber heater
+# FENIX_SCREEN_20261218: same home screen on every printer (PRO-3's layout)
+if os.path.exists(layout):
+    lay = json.load(open(layout))
+    home0 = p.setdefault("panel_widgets", {}).setdefault("home", {"grid": "12x8", "main_page_index": 0, "next_page_id": 1})
+    home0["pages"] = lay["panel_widgets"]["home"]["pages"]
+    for k in ("fans", "default_macros"):
+        if k in lay:
+            p[k] = lay[k]
 home = p.get("panel_widgets", {}).get("home", {})
 for page in home.get("pages", []):
     w = {x["id"]: x for x in page.get("widgets", [])}
@@ -106,7 +116,7 @@ systemctl restart systemd-timesyncd 2>/dev/null || true
 say "6/6 restart Klipper + screen, then static IP $IP"
 systemctl restart klipper
 systemctl restart helixscreen 2>/dev/null || true
-NET=/etc/systemd/network/20-eth0.network
+case "$NETIF" in wlan0) NET=/etc/systemd/network/30-wlan0.network;; *) NET=/etc/systemd/network/20-eth0.network;; esac
 if [ -f "$NET" ]; then
   bak "$NET"
   python3 - "$NET" "$IP" <<'PY'
