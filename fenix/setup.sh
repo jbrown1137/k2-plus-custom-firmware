@@ -93,8 +93,8 @@ grep -qF "$(cut -d' ' -f2 "$KIT/hub_key.pub")" $UD/.ssh/authorized_keys || cat "
 echo "  ok"
 
 say "5/6 LAN-only lock (fenix-lock) + clock from the hub"
-install -m 755 "$KIT/fenix-lock.sh" /usr/local/bin/fenix-lock
-install -m 644 "$KIT/fenix-lock.service" /etc/systemd/system/fenix-lock.service
+install -D -m 755 "$KIT/fenix-lock.sh" /usr/local/bin/fenix-lock
+install -D -m 644 "$KIT/fenix-lock.service" /etc/systemd/system/fenix-lock.service
 mkdir -p /etc/systemd/timesyncd.conf.d
 printf '[Time]\nNTP=192.168.1.201\n' > /etc/systemd/timesyncd.conf.d/fenix.conf
 systemctl daemon-reload
