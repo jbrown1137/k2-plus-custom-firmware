@@ -9,6 +9,7 @@ P="${1:-}"
 KIT="$(cd "$(dirname "$0")" && pwd)"
 PROF="$KIT/profiles/$P"
 [ -n "$P" ] && [ -f "$PROF/profile.env" ] || { echo "usage: sh setup.sh <PROFILE>  (profiles: $(ls "$KIT/profiles"))"; exit 2; }
+CONFIG=""; CHAMBER_SENSOR="heater_generic chamber_heater"; CHAMBER_HEATER="heater_generic chamber_heater"
 . "$PROF/profile.env"
 TS=$(date +%Y%m%d-%H%M%S)
 UD=/mnt/UDISK
@@ -32,7 +33,20 @@ git checkout -f -B "$BRANCH" "origin/$BRANCH"
 git branch --set-upstream-to="origin/$BRANCH" "$BRANCH"
 echo "  now at $(git log -1 --format='%h %s')  (local edits saved in $SAVE)"
 
-say "2/6 overrides.cfg"
+say "2/6 printer configs + overrides.cfg"
+if [ -n "$CONFIG" ]; then
+  SRC=$UD/klipper/config/$CONFIG
+  [ -f "$SRC/printer.cfg" ] || { echo "  $SRC missing - Klipper fork not on fenix?"; exit 1; }
+  # Keep this printer's SAVE_CONFIG block (cutter, mesh, PID, auto-address).
+  SAVED=$(sed -n '/^#\*# <-* SAVE_CONFIG/,$p' $CFG/printer.cfg 2>/dev/null || true)
+  for f in "$SRC"/*.cfg; do
+    n=$(basename "$f")
+    case "$n" in overrides.cfg|moonraker.conf) continue;; esac
+    bak "$CFG/$n"; cp "$f" "$CFG/$n"
+  done
+  if [ -n "$SAVED" ]; then printf '\n%s\n' "$SAVED" >> $CFG/printer.cfg; echo "  kept SAVE_CONFIG block"; fi
+  echo "  configs from $CONFIG (NEVER run bootstrap config updates on this printer: they would put the K2 Pro configs back)"
+fi
 bak $CFG/overrides.cfg
 cp "$PROF/overrides.cfg" $CFG/overrides.cfg
 
@@ -40,9 +54,9 @@ say "3/6 touchscreen (HelixScreen) -> this printer"
 HX=$UD/helixscreen/config/settings.json
 if [ -f "$HX" ]; then
   bak "$HX"
-  python3 - "$HX" "$NAME" "$HOST" "$MODEL" <<'PY'
+  python3 - "$HX" "$NAME" "$HOST" "$MODEL" "$CHAMBER_SENSOR" "$CHAMBER_HEATER" <<'PY'
 import json, sys
-path, name, host, model = sys.argv[1:5]
+path, name, host, model, ch_sensor, ch_heater = sys.argv[1:7]
 d = json.load(open(path))
 p = d.setdefault("printers", {}).setdefault("default", {})
 p["moonraker_host"] = "127.0.0.1"   # never another printer (PRO-3 attached itself to K2-1 once)
@@ -50,8 +64,11 @@ p["moonraker_port"] = 7125
 p["printer_name"] = name
 p["hostname"] = host
 p["type"] = "Creality %s (Jacobean firmware)" % model
-for k in ("temp_sensors", "heaters"):
-    p.setdefault(k, {})["chamber"] = "heater_generic chamber_heater"
+p.setdefault("temp_sensors", {})["chamber"] = ch_sensor
+if ch_heater:
+    p.setdefault("heaters", {})["chamber"] = ch_heater
+else:
+    p.setdefault("heaters", {}).pop("chamber", None)   # plain K2: no chamber heater
 home = p.get("panel_widgets", {}).get("home", {})
 for page in home.get("pages", []):
     w = {x["id"]: x for x in page.get("widgets", [])}

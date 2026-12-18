@@ -9,8 +9,16 @@ lives in [jbrown1137/kalico](https://github.com/jbrown1137/kalico), branch `feni
 
 ## Supported printers
 
-K2 Pro and K2 Plus only. The plain K2 (model F021) is **not** supported by this
-firmware: it would boot with K2 Plus hardware settings.
+K2 Pro and K2 Plus (Jacob's configs), and the plain K2 (model F021) through our
+`config/k2-base` in the kalico fork. The plain K2 has the same SoC, screen panel,
+MCUs and pin map as the K2 Pro, so the firmware boots it as a Pro; the K2-1
+profile then swaps in the K2 configs (260 bed and axes, K2 bed thermistor and
+PID, no chamber heater, K2 service-zone and cutter positions). Jacob's installer
+warns that a K2 will run as a K2 Pro: answer yes. Never run bootstrap's config
+update on a plain K2; re-run `setup.sh K2-1` instead.
+
+First bring-up of a plain K2: check the rear service-zone moves slowly (wastebin,
+pad, scrub tab, extended Y 293.5), calibrate the cutter, PID the bed and hotend.
 
 ## New printer
 
