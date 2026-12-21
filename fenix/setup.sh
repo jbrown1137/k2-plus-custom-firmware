@@ -95,6 +95,14 @@ PY
 else
   echo "  no HelixScreen settings yet - boot the screen once, then re-run"
 fi
+# FENIX_HELIX_ART_20261221: Fenix bird for the Bouncing Logo screensaver and
+# the no-thumbnail placeholder (same sizes as the stock images).
+IMG=$UD/helixscreen/assets/images
+if [ -d "$IMG" ]; then
+  for f in helixscreen-logo-bounce.png benchy_thumbnail_white.png; do
+    bak "$IMG/$f"; cp "$KIT/helix_assets/$f" "$IMG/$f"
+  done
+fi
 
 say "4/6 hub SSH key"
 mkdir -p $UD/.ssh && chmod 700 $UD/.ssh
