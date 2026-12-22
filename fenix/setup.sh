@@ -118,6 +118,11 @@ printf '[Time]\nNTP=192.168.1.201\n' > /etc/systemd/timesyncd.conf.d/fenix.conf
 systemctl daemon-reload
 systemctl enable fenix-lock.service >/dev/null 2>&1 || true
 systemctl start fenix-lock.service || true
+# FENIX_NOZZLECAM_20261222: nozzle camera (and its LED) only while printing or in use
+install -D -m 755 "$KIT/fenix-nozzlecam.sh" /usr/local/bin/fenix-nozzlecam.sh
+install -D -m 644 "$KIT/fenix-nozzlecam.service" /etc/systemd/system/fenix-nozzlecam.service
+systemctl daemon-reload
+systemctl enable --now fenix-nozzlecam.service >/dev/null 2>&1 || true
 systemctl restart systemd-timesyncd 2>/dev/null || true
 /usr/local/bin/fenix-lock status
 

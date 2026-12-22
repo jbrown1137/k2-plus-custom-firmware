@@ -1,0 +1,11 @@
+[Unit]
+Description=FENIX nozzle camera (and its LED) only while printing or in use
+After=moonraker.service
+
+[Service]
+ExecStart=/bin/sh /usr/local/bin/fenix-nozzlecam.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
