@@ -1,0 +1,16 @@
+[Unit]
+Description=FENIX_CAMPUSH_20261223 chamber camera H.264 push to hub go2rtc
+After=network-online.target
+Wants=network-online.target
+Conflicts=ustreamer@stockcam.service
+
+[Service]
+Type=simple
+ExecStartPre=-/bin/systemctl stop ustreamer@stockcam.service
+ExecStart=/usr/local/bin/fenix-campush.sh
+Restart=always
+RestartSec=3
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

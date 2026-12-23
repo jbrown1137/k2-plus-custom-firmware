@@ -124,6 +124,20 @@ install -D -m 644 "$KIT/fenix-nozzlecam.service" /etc/systemd/system/fenix-nozzl
 systemctl daemon-reload
 systemctl enable --now fenix-nozzlecam.service >/dev/null 2>&1 || true
 systemctl restart systemd-timesyncd 2>/dev/null || true
+# FENIX_CAMPUSH_20261223: chamber camera -> ONE H.264 stream pushed to the hub (camera encodes, ffmpeg copies).
+# The hub go2rtc fans it out to every browser and makes snapshots. Needs CAM_ID in the profile and the hub RTSP
+# password in $KIT/campush.secret (never committed) or an existing /etc/fenix-campush.env.
+install -D -m 755 "$KIT/fenix-campush.sh" /usr/local/bin/fenix-campush.sh
+install -D -m 644 "$KIT/fenix-campush.service" /etc/systemd/system/fenix-campush.service
+if [ -f "$KIT/campush.secret" ] && [ -n "${CAM_ID:-}" ]; then
+  umask 077; printf 'CAM_ID=%s\nHUB_HOST=192.168.1.201\nHUB_USER=fxcam\nHUB_PASS=%s\nCAM_SIZE=1280x720\nCAM_FPS=30\n' "$CAM_ID" "$(cat "$KIT/campush.secret")" > /etc/fenix-campush.env; umask 022
+fi
+if [ -f /etc/fenix-campush.env ]; then
+  systemctl disable ustreamer@stockcam >/dev/null 2>&1 || true
+  systemctl daemon-reload; systemctl enable --now fenix-campush.service >/dev/null 2>&1 || true
+else
+  echo "  WARNING: no /etc/fenix-campush.env (CAM_ID + hub password) - camera push not enabled"
+fi
 /usr/local/bin/fenix-lock status
 
 say "6/6 restart Klipper + screen, then static IP $IP"
