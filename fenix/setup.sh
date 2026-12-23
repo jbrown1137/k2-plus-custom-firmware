@@ -49,6 +49,9 @@ if [ -n "$CONFIG" ]; then
   if [ -n "$SAVED" ]; then printf '\n%s\n' "$SAVED" >> $CFG/printer.cfg; echo "  kept SAVE_CONFIG block"; fi
   echo "  configs from $CONFIG (NEVER run bootstrap config updates on this printer: they would put the K2 Pro configs back)"
 fi
+# FENIX_FARM_COMMON_20261223: shared K2 + K2 Pro farm settings, included at the top of overrides.cfg
+bak $CFG/fenix_farm.cfg
+cp "$KIT/fenix_farm.cfg" $CFG/fenix_farm.cfg
 bak $CFG/overrides.cfg
 cp "$PROF/overrides.cfg" $CFG/overrides.cfg
 
