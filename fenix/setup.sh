@@ -130,7 +130,11 @@ say "6/6 restart Klipper + screen, then static IP $IP"
 systemctl restart klipper
 systemctl restart helixscreen 2>/dev/null || true
 case "$NETIF" in wlan0) NET=/etc/systemd/network/30-wlan0.network;; *) NET=/etc/systemd/network/20-eth0.network;; esac
-if [ -f "$NET" ]; then
+# FENIX_NOSTATIC_20261222: FENIX_NO_STATIC=1 keeps DHCP (Wi-Fi-only printers set up
+# remotely: a bad static address there cannot be recovered without someone at the screen).
+if [ "${FENIX_NO_STATIC:-0}" = 1 ]; then
+  echo "  FENIX_NO_STATIC=1: keeping DHCP on $NETIF (reserve $IP on the router or set it with someone present)"
+elif [ -f "$NET" ]; then
   bak "$NET"
   python3 - "$NET" "$IP" <<'PY'
 import re, sys
